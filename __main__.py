@@ -2,9 +2,7 @@ import numpy as np
 from numpy.dtypes import StringDType
 
 import tokeniser
-import embeddings
-import outputlayer
-import transformer
+import gpt
 import softmax
 
 
@@ -72,45 +70,30 @@ def train():
 
 def main() -> None:
     # train()
-    next_token = 0
-    text = np.array([input("Enter prompt:\n > ")], dtype=StringDType())
+    next_token = ''
     tokenizer = tokeniser.Tokeniser(CONTEXT_LENGTH, TRAINING_TEXT)
-    embedder = embeddings.Embeddings(tokenizer.num_tokens, D_MODEL,
-                                     CONTEXT_LENGTH)
-    block = transformer.Transformer(BETA, GAMMA, D_MODEL, D_HEAD)
-    ol = outputlayer.OutputLayer(D_MODEL, tokenizer.num_tokens)
+    text = np.array([input("Enter prompt:\n > ")], dtype=StringDType())
+    GPT = gpt.GPT(D_MODEL, CONTEXT_LENGTH, BATCH_SIZE, NUM_HEADS,
+                  D_HEAD, NUM_TRANSFORMERS, tokenizer.num_tokens, savefile="savefile.npz")
+    GPT.save("savefile.npz")
     print(text[0], end=' ')
-    while next_token != "[EOS]":
+    while "[EOS]" not in next_token:
         tokens = tokenizer(text)
-        # print(tokens.shape)
-        x = embedder(tokens)
-        for _ in range(NUM_TRANSFORMERS):
-            x = block(x)
-        x = ol(x)
+        x = GPT(tokens)
         probabilities = softmax.softmax(x)[:, -1, :]
         indexes = []
         for batch in probabilities:
-            indexes.append(np.random.choice(
-                range(tokenizer.num_tokens),
-                p=batch
-            ))
-            print(batch[indexes[-1]])
+            # indexes.append(np.random.choice(
+            #     range(tokenizer.num_tokens),
+            #     p=batch
+            # ))
+            indexes.append(np.argmax(batch))
+            # print(batch[indexes[-1]])
         # indexes = probabilities.argmax(axis=-1)
         # print(indexes.shape)
         next_token = tokenizer.tokenToString(indexes[0])
         text[0] = text[0] + ' ' + next_token
         print(next_token, end=' ')
-
-    with open("training_data_shakespeare.txt") as file:
-        text = file.read()
-    print("Read training data")
-    tokenizer = tokeniser.Tokeniser(text, CONTEXT_LENGTH)
-    print("vocab built")
-    # print(tokenizer._str_to_int)
-    tokens = tokenizer(np.array(["Hail"]))
-    # print(tokens)
-    for token in tokens[0]:
-        print(f"{token} = {repr(tokenizer.tokenToString(token))}")
 
 
 if __name__ == "__main__":

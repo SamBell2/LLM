@@ -9,20 +9,48 @@ class GPT:
     def __init__(self, D_MODEL: int, CONTEXT_LENGTH: int, BATCH_SIZE: int,
                  NUM_HEADS: int, D_HEAD: int, NUM_TRANSFORMERS: int,
                  VOCABULARY_SIZE: int,
-                 vocab_embeddings: np.ndarray | None = None,
-                 position_embeddings: np.ndarray | None = None,
-                 wqs: np.ndarray | None = None,
-                 wks: np.ndarray | None = None,
-                 wvs: np.ndarray | None = None,
-                 w1s: np.ndarray | None = None,
-                 w2s: np.ndarray | None = None,
-                 b1s: np.ndarray | None = None,
-                 b2s: np.ndarray | None = None,
-                 beta1s: np.ndarray | None = None,
-                 gamma1s: np.ndarray | None = None,
-                 beta2s: np.ndarray | None = None,
-                 gamma2s: np.ndarray | None = None,
-                 output_matrix: np.ndarray | None = None):
+                 savefile: str | None = None):
+        if savefile:
+            print("loading savefile")
+            npzfile = np.load(savefile, allow_pickle=True)
+            D_MODEL = npzfile["D_MODEL"]
+            CONTEXT_LENGTH = npzfile["CONTEXT_LENGTH"]
+            BATCH_SIZE = npzfile["BATCH_SIZE"]
+            NUM_HEADS = npzfile["NUM_HEADS"]
+            D_HEAD = npzfile["D_HEAD"]
+            NUM_TRANSFORMERS = npzfile["NUM_TRANSFORMERS"]
+            VOCABULARY_SIZE = npzfile["VOCABULARY_SIZE"]
+            vocab_embeddings = npzfile["vocab_embeddings"]
+            position_embeddings = npzfile["position_embeddings"]
+            wqs = npzfile["wqs"]
+            print(wqs)
+            wks = npzfile["wks"]
+            wvs = npzfile["wvs"]
+            w1s = npzfile["w1s"]
+            w2s = npzfile["w2s"]
+            b1s = npzfile["b1s"]
+            b2s = npzfile["b2s"]
+            beta1s = npzfile["beta1s"]
+            gamma1s = npzfile["gamma1s"]
+            beta2s = npzfile["beta2s"]
+            gamma2s = npzfile["gamma2s"]
+            output_matrix = npzfile["output_matrix"]
+        else:
+            vocab_embeddings = None
+            position_embeddings = None
+            wqs = None
+            wks = None
+            wvs = None
+            w1s = None
+            w2s = None
+            b1s = None
+            b2s = None
+            beta1s = None
+            gamma1s = None
+            beta2s = None
+            gamma2s = None
+            output_matrix = None
+
         self.embedder = embeddings.Embeddings(VOCABULARY_SIZE, D_MODEL,
                                               CONTEXT_LENGTH, vocab_embeddings,
                                               position_embeddings)
@@ -40,6 +68,27 @@ class GPT:
         self.ol = outputlayer.OutputLayer(D_MODEL,
                                           VOCABULARY_SIZE,
                                           output_matrix)
+        self.D_MODEL = D_MODEL
+        self.CONTEXT_LENGTH = CONTEXT_LENGTH
+        self.BATCH_SIZE = BATCH_SIZE
+        self.NUM_HEADS = NUM_HEADS
+        self.D_HEAD = D_HEAD
+        self.NUM_TRANSFORMERS = NUM_TRANSFORMERS
+        self.VOCABULARY_SIZE = VOCABULARY_SIZE
+        self.vocab_embeddings = self.embedder.embeddings
+        self.position_embeddings = self.embedder.position_embeddings
+        self.wqs = np.array([block.attention._wq for block in self.blocks])
+        self.wks = np.array([block.attention._wk for block in self.blocks])
+        self.wvs = np.array([block.attention._wv for block in self.blocks])
+        self.w1s = np.array([block.ffn.w1 for block in self.blocks])
+        self.w2s = np.array([block.ffn.w2 for block in self.blocks])
+        self.b1s = np.array([block.ffn.b1 for block in self.blocks])
+        self.b2s = np.array([block.ffn.b2 for block in self.blocks])
+        self.beta1s = np.array([block.layernorm1.beta for block in self.blocks])
+        self.gamma1s = np.array([block.layernorm1.gamma for block in self.blocks])
+        self.beta2s = np.array([block.layernorm2.beta for block in self.blocks])
+        self.gamma2s = np.array([block.layernorm2.gamma for block in self.blocks])
+        self.output_matrix = self.ol.matrix
 
     def __call__(self, intputs: np.ndarray) -> None:
         x = self.embedder(intputs)
@@ -47,3 +96,26 @@ class GPT:
             x = block(x)
         x = self.ol(x)
         return x
+
+    def save(self, filename: str) -> None:
+        np.savez(filename, D_MODEL=self.D_MODEL,
+                 CONTEXT_LENGTH=self.CONTEXT_LENGTH,
+                 BATCH_SIZE=self.BATCH_SIZE,
+                 NUM_HEADS=self.NUM_HEADS,
+                 D_HEAD=self.D_HEAD,
+                 NUM_TRANSFORMERS=self.NUM_TRANSFORMERS,
+                 VOCABULARY_SIZE=self.VOCABULARY_SIZE,
+                 vocab_embeddings=self.vocab_embeddings,
+                 position_embeddings=self.position_embeddings,
+                 wqs=self.wqs,
+                 wks=self.wks,
+                 wvs=self.wvs,
+                 w1s=self.w1s,
+                 w2s=self.w2s,
+                 b1s=self. b1s,
+                 b2s=self.b2s,
+                 beta1s=self.beta1s,
+                 gamma1s=self.gamma1s,
+                 beta2s=self.beta2s,
+                 gamma2s=self.gamma2s,
+                 output_matrix=self.output_matrix)
