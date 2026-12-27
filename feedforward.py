@@ -21,17 +21,17 @@ class FeedForward:
 
     def __call__(self, array):
         self.inputs = array
-        x = np.matmul(array, self.w1) + self.b1
+        x = np.matmul(array, self.w1) + self.b1  # Numpy auto broadcasts b1
         self.inputs_2 = x
         x = np.maximum(x, 0)
         self.inputs_3 = x
-        x = x @ self.w2 + self.b2
+        x = x @ self.w2 + self.b2  # Numpy auto broadcasts b2
         return x
 
     def backwards(self, output_gradient, learning_rate):
         gradient_inputs_3 = output_gradient @ self.w2.T  # Rule 1.a
         gradient_w2 = self.inputs_3.T @ output_gradient  # Rule 1.b
-        gradient_b2 = output_gradient  # Rule 3
+        gradient_b2 = np.sum(output_gradient, axis=0)  # Rule 3
         self.w2 -= learning_rate * gradient_w2
         self.b2 -= learning_rate * gradient_b2
 
@@ -39,7 +39,9 @@ class FeedForward:
 
         gradient_inputs = gradient_inputs_2 @ self.w1.T  # Rule 1.a
         gradient_w1 = self.inputs.T @ gradient_inputs_2  # Rule 1.b
-        gradient_b1 = gradient_inputs_2  # Rule 3
+        gradient_b1 = np.sum(gradient_inputs_2, axis=0)  # Rule 3
+        # For gradients of b1 and b2, Rule 3 is changed so it copes with shape
+        # Needed because Rule 11 applies because Numpy auto broadcasted b1 & b2
         self.w1 -= learning_rate * gradient_w1
         self.b1 -= learning_rate * gradient_b1
 
