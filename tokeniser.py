@@ -16,15 +16,12 @@ class Tokeniser:
         self.num_tokens = len(self._str_to_int)
         self.CONTEXT_LENGTH = CONTEXT_LENGTH
 
-    def __call__(self, text: np.ndarray[str]) -> np.ndarray:
-        array = np.zeros((text.shape[0], self.CONTEXT_LENGTH), dtype=int)
-        for i in range(text.shape[0]):
-            tokens = self._tokeniseString(text[i])
-            tokens = tokens[-self.CONTEXT_LENGTH:]
-            while len(tokens) < self.CONTEXT_LENGTH:
-                tokens.insert(0, 0)
-            array[i] = np.array(tokens)
-        return array
+    def __call__(self, text: str) -> np.ndarray:
+        tokens = self._tokeniseString(text)
+        tokens = tokens[-self.CONTEXT_LENGTH:]
+        while len(tokens) < self.CONTEXT_LENGTH:
+            tokens.insert(0, 0)
+        return np.array(tokens)
 
     def _tokeniseString(self, text: str) -> list:
         # for char in "`¬!\"£$%^&*()_+-={}[]:@~;'#<>?,./\\|":
@@ -50,7 +47,8 @@ class Tokeniser:
         # indices = indices[:-2]
         # return indices
         # Start with individual characters.
-        tokens = list(text)
+        tokens = [c for c in text]
+        # print(tokens)
 
         while len(tokens) > 1:
             best_rank = float('inf')
@@ -71,6 +69,9 @@ class Tokeniser:
             # Merge the selected pair.
             i = best_position
             tokens[i:i + 2] = [tokens[i] + tokens[i + 1]]
+
+            # if len(tokens) % 10 == 0:
+            #     print(len(tokens), end=' ', flush=True)
 
         return [self._str_to_int[i] for i in tokens]
 

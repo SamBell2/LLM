@@ -23,6 +23,7 @@ class Embeddings:
             self.position_embeddings = position_embeddings
 
     def __call__(self, tokens):
+        # print(tokens.shape)
         x = self.embeddings[tokens]
         x += self.position_embeddings[:tokens.shape[-1]]
         return x

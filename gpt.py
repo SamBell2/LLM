@@ -6,7 +6,7 @@ import transformer
 
 
 class GPT:
-    def __init__(self, D_MODEL: int, CONTEXT_LENGTH: int, BATCH_SIZE: int,
+    def __init__(self, D_MODEL: int, CONTEXT_LENGTH: int,
                  NUM_HEADS: int, D_HEAD: int, NUM_TRANSFORMERS: int,
                  VOCABULARY_SIZE: int,
                  savefile: str | None = None):
@@ -15,7 +15,6 @@ class GPT:
             npzfile = np.load(savefile, allow_pickle=True)
             D_MODEL = npzfile["D_MODEL"]
             CONTEXT_LENGTH = npzfile["CONTEXT_LENGTH"]
-            BATCH_SIZE = npzfile["BATCH_SIZE"]
             NUM_HEADS = npzfile["NUM_HEADS"]
             D_HEAD = npzfile["D_HEAD"]
             NUM_TRANSFORMERS = npzfile["NUM_TRANSFORMERS"]
@@ -23,7 +22,7 @@ class GPT:
             vocab_embeddings = npzfile["vocab_embeddings"]
             position_embeddings = npzfile["position_embeddings"]
             wqs = npzfile["wqs"]
-            print(wqs)
+            # print(wqs)
             wks = npzfile["wks"]
             wvs = npzfile["wvs"]
             w1s = npzfile["w1s"]
@@ -70,7 +69,6 @@ class GPT:
                                           output_matrix)
         self.D_MODEL = D_MODEL
         self.CONTEXT_LENGTH = CONTEXT_LENGTH
-        self.BATCH_SIZE = BATCH_SIZE
         self.NUM_HEADS = NUM_HEADS
         self.D_HEAD = D_HEAD
         self.NUM_TRANSFORMERS = NUM_TRANSFORMERS
@@ -84,10 +82,18 @@ class GPT:
         self.w2s = np.array([block.ffn.w2 for block in self.blocks])
         self.b1s = np.array([block.ffn.b1 for block in self.blocks])
         self.b2s = np.array([block.ffn.b2 for block in self.blocks])
-        self.beta1s = np.array([block.layernorm1.beta for block in self.blocks])
-        self.gamma1s = np.array([block.layernorm1.gamma for block in self.blocks])
-        self.beta2s = np.array([block.layernorm2.beta for block in self.blocks])
-        self.gamma2s = np.array([block.layernorm2.gamma for block in self.blocks])
+        self.beta1s = np.array([
+            block.layernorm1.beta for block in self.blocks
+        ])
+        self.gamma1s = np.array([
+            block.layernorm1.gamma for block in self.blocks
+        ])
+        self.beta2s = np.array([
+            block.layernorm2.beta for block in self.blocks
+        ])
+        self.gamma2s = np.array([
+            block.layernorm2.gamma for block in self.blocks
+        ])
         self.output_matrix = self.ol.matrix
 
     def __call__(self, intputs: np.ndarray) -> None:
@@ -97,10 +103,14 @@ class GPT:
         x = self.ol(x)
         return x
 
+    def backwards(self, gradient_output, learning_rate):
+        gradient = self.ol.backwards(gradient_output, learning_rate)
+        for block in reversed(self.blocks):
+            gradient = block.backwards(gradient, learning_rate)
+
     def save(self, filename: str) -> None:
         np.savez(filename, D_MODEL=self.D_MODEL,
                  CONTEXT_LENGTH=self.CONTEXT_LENGTH,
-                 BATCH_SIZE=self.BATCH_SIZE,
                  NUM_HEADS=self.NUM_HEADS,
                  D_HEAD=self.D_HEAD,
                  NUM_TRANSFORMERS=self.NUM_TRANSFORMERS,

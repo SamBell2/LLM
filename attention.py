@@ -23,6 +23,7 @@ class Attention:
         self.D_MODEL = D_MODEL
 
     def __call__(self, embeddings: np.ndarray) -> np.ndarray:
+        print(embeddings.shape)
         key_embeddings = np.matmul(embeddings, self._wk)
         query_embeddings = np.matmul(embeddings, self._wq)
         value_embeddings = np.matmul(embeddings, self._wv)
@@ -60,7 +61,7 @@ class Attention:
         #             output[-1][-1] += value_embeddings[b][j] * grid[b][i][j]
         #             # Multiply next v_* by next value in grid
         # return np.array(output)
-        scores = query_embeddings @ key_embeddings.transpose(0, 2, 1)
+        scores = query_embeddings @ key_embeddings.T
         scores /= np.sqrt(self.D_MODEL)
         mask = np.triu(
             np.ones(scores.shape[-2:], dtype=bool),
@@ -69,4 +70,11 @@ class Attention:
         scores = np.where(mask, -np.inf, scores)
         weights = softmax.softmax(scores)
         context = weights @ value_embeddings
+        self.value_embeddings = value_embeddings
+        self.weights = weights
         return context
+
+    def backwards(self, gradient_output, learning_rate):
+        gradient_weights = gradient_output @ self.value_embeddings.T
+        gradient_value_embeddings = self.weights.T @ gradient_output
+        # TODO

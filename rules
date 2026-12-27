@@ -1,0 +1,3 @@
+x = a @ b
+Ga = Gx @ b.T
+Gb = a.T @ Gx

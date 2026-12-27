@@ -36,3 +36,10 @@ class Transformer:
         x += self.ffn(y)
         # print(x.shape)
         return x
+
+    def backwards(self, gradient, learning_rate):
+        gradient = self.ffn.backwards(gradient, learning_rate)
+        gradient = self.layernorm2.backwards(gradient, learning_rate)
+        gradient = self.attention.backwards(gradient, learning_rate)
+        gradient = self.layernorm1.backwards(gradient, learning_rate)
+        return gradient
