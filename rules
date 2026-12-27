@@ -17,3 +17,39 @@ Note: Rules 1 and 3 simplify:
     Ga = Gx @ b.T
     Gb = a.T @ Gx
     Gc = Gx
+
+Rule 4: elementwise multiplication
+    x = a * b
+    a. Ga = Gx * b
+    b. Gb = a * Gx
+
+Rule 5: division
+    x = a / b
+    a. Ga = Gx / b
+    b. Gb = Gx * (-a / b**2)
+
+Rule 6: Summation
+    x = sum(a)
+    Ga = matrix of same shape as a but every element is Gx
+    This is an extension of Rule 3
+
+Rule 7: mean
+    x = mean(a)
+    Ga = Gx / len(a)
+
+Rule 8: Transpose
+    x = a.T
+    Ga = Gx.T
+
+Rule 9: square
+    x = a ** 2
+    Ga = 2 * Gx * a
+
+Rule 10: sqrt
+    x = sqrt(a)
+    Ga = Gx * (0.5 / sqrt(a))
+
+Rule 11: Broadcasting
+    x = a + b where a is scalar and b isn't
+    a. Ga = sum(Gx)
+    b. Gb = Gx (from Rule 3)

@@ -15,46 +15,43 @@ class LayerNorm:
 
     def __call__(self, array: np.ndarray):
         self.inputs = array
-        mean = np.sum(array, axis=-1, keepdims=True) / array.shape[-1]
-        self.mean = mean
-        diff = array - mean
-        self.diff = diff
-        sum_diff = np.sum(np.square(diff), axis=-1, keepdims=True)
-        self.sum_diff = sum_diff
-        variance = sum_diff / array.shape[-1]
-        self.variance = variance
-        array = diff / (np.sqrt(variance + EPSILON))
-        self.normalised_inputs = array
-        return array * self.gamma + self.beta
+        self.mean = np.sum(array, axis=-1, keepdims=True) / array.shape[-1]
+        self.diff = array - self.mean
+        self.sum_diff = np.sum(np.square(self.diff), axis=-1, keepdims=True)
+        self.variance = self.sum_diff / array.shape[-1]
+        self.std = np.sqrt(self.variance + EPSILON)
+        self.normalised_inputs = self.diff / self.std
+        return self.normalised_inputs * self.gamma + self.beta
 
     def backwards(self, output_gradient, learning_rate):
-        print(self.inputs.shape, "From L:N")
-        # Normalised is multiplied by gamma so gradient is output / normalised
-        gradient_gamma = np.sum(
-            output_gradient * self.normalised_inputs,
-            axis=0
-        )
-        # Normalised is added to beta so gradient is output gradient
-        gradient_beta = np.sum(output_gradient, axis=0)
-        # Normalised is multiplied by gamma so gradient is output grad * gamma
-        gradient_normalised = output_gradient * self.gamma
+        gradient_beta = output_gradient  # Rule 3
+        gradient_normalised = output_gradient * self.gamma  # Rule 4.a
+        gradient_gamma = self.normalised_inputs * output_gradient  # Rule 4.b
 
-        gradient_diff = gradient_normalised / np.sqrt(self.variance + EPSILON)
-        gradient_std = np.sum(
-            gradient_normalised * -self.diff / (self.variance + EPSILON),
-            axis=-1,
-            keepdims=True
-        )
-        gradient_variance = gradient_std / (
-            2 * np.sqrt(self.variance + EPSILON)
-        )
-        gradient_diff_squared = gradient_variance / self.diff.shape[-1]
-        gradient_diff += gradient_diff_squared * 2 * self.diff
-        gradient_inputs = gradient_diff - np.mean(
-            gradient_diff,
-            axis=-1,
-            keepdims=True
-        )
+        gradient_diff = gradient_normalised / self.std  # Rule 5.a
+
+        gradient_std = gradient_normalised * (
+            -self.diff / self.std**2
+        )  # Rule 5.b
+
+        gradient_variance_epsilon = gradient_std * (
+            0.5 / self.std
+        )  # Rule 10
+        gradient_variance = gradient_variance_epsilon  # Rule 3
+        # (EPSILON also gets the gradient but can't be changed)
+
+        # Rule 5.a
+        gradient_sum_diff = gradient_variance / self.inputs.shape[-1]
+
+        gradient_diff_squared = gradient_sum_diff  # Rule 3 or 6
+        gradient_diff += 2 * gradient_diff_squared * self.diff  # Rule 9
+
+        gradient_neg_mean = np.sum(gradient_diff)  # Rule 3 and 11
+        gradient_inputs = gradient_diff  # Rule 3
+
+        gradient_mean = gradient_neg_mean * -1  # Rule 4.a
+
+        gradient_inputs += gradient_mean / self.inputs.size
 
         self.gamma -= learning_rate * gradient_gamma
         self.beta -= learning_rate * gradient_beta
