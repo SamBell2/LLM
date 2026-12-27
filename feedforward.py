@@ -25,21 +25,21 @@ class FeedForward:
         self.inputs_2 = x
         x = np.maximum(x, 0)
         self.inputs_3 = x
-        x = np.matmul(x, self.w2) + self.b2
+        x = x @ self.w2 + self.b2
         return x
 
     def backwards(self, output_gradient, learning_rate):
-        gradient_w2 = self.inputs_3.T @ output_gradient
-        gradient_inputs_3 = output_gradient @ self.w2.T
-        gradient_b2 = np.sum(output_gradient, axis=0)
+        gradient_inputs_3 = output_gradient @ self.w2.T  # Rule 1.a
+        gradient_w2 = self.inputs_3.T @ output_gradient  # Rule 1.b
+        gradient_b2 = output_gradient  # Rule 3
         self.w2 -= learning_rate * gradient_w2
         self.b2 -= learning_rate * gradient_b2
 
-        gradient_inputs_2 = gradient_inputs_3 * (self.inputs_2 > 0)
+        gradient_inputs_2 = gradient_inputs_3 * (self.inputs_2 > 0)  # Rule 2
 
-        gradient_w1 = self.inputs.T @ gradient_inputs_2
-        gradient_inputs = gradient_inputs_2 @ self.w1.T
-        gradient_b1 = np.sum(gradient_inputs_2, axis=0)
+        gradient_inputs = gradient_inputs_2 @ self.w1.T  # Rule 1.a
+        gradient_w1 = self.inputs.T @ gradient_inputs_2  # Rule 1.b
+        gradient_b1 = gradient_inputs_2  # Rule 3
         self.w1 -= learning_rate * gradient_w1
         self.b1 -= learning_rate * gradient_b1
 

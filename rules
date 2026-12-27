@@ -1,4 +1,19 @@
-Rule 1:
-x = a @ b
-a. Ga = Gx @ b.T
-b. Gb = a.T @ Gx
+Rule 1: Matmul
+    x = a @ b
+    a. Ga = Gx @ b.T
+    b. Gb = a.T @ Gx
+
+Rule 2: ReLU
+    x = ReLU(y)
+    Gyi = Gxi if Gyi > 0 else 0
+    simplifies to Gy = Gx * (y > 0)
+
+Rule 3: Addition
+    x = a + b
+    a. Ga = Gx = Gb
+
+Note: Rules 1 and 3 simplify:
+    x = a @ b + c
+    Ga = Gx @ b.T
+    Gb = a.T @ Gx
+    Gc = Gx
