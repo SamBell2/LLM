@@ -1,5 +1,4 @@
 import numpy as np
-from numpy.dtypes import StringDType
 
 import tokeniser
 import gpt

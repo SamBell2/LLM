@@ -62,7 +62,7 @@ def train(learning_rate):
 
     GPT = gpt.GPT(D_MODEL, CONTEXT_LENGTH, NUM_HEADS,
                   D_HEAD, NUM_TRANSFORMERS, tokenizer.num_tokens,
-    )  # savefile="savefile.npz")
+                  savefile="savefile.npz")
 
     print(samples.shape)
     for example in samples:

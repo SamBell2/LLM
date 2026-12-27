@@ -24,9 +24,14 @@ class LayerNorm:
         return self.normalised_inputs * self.gamma + self.beta
 
     def backwards(self, output_gradient, learning_rate):
-        gradient_beta = output_gradient  # Rule 3
+        gradient_beta = np.sum(output_gradient, axis=0)  # Rule 3
+        # Rule 11 is needed because Numpy auto broadcasts beta in forward
         gradient_normalised = output_gradient * self.gamma  # Rule 4.a
-        gradient_gamma = self.normalised_inputs * output_gradient  # Rule 4.b
+        gradient_gamma = np.sum(
+            self.normalised_inputs * output_gradient,
+            axis=0
+        )  # Rule 4.b and 11
+        # Numpy auto broadcasts gamma in forward so rule 11 is needed
 
         gradient_diff = gradient_normalised / self.std  # Rule 5.a
 
