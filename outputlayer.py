@@ -14,11 +14,14 @@ class OutputLayer:
 
     def __call__(self, x):
         self.inputs = x
-        return np.matmul(x, self.matrix)
+        output = x @ self.matrix
+        return output
 
     def backwards(self, gradient_output, learning_rate):
-        gradient = self.inputs.T @ gradient_output
-        gradient_inputs = gradient_output @ self.matrix.T
-        self.matrix -= learning_rate * gradient
-        print(self.inputs.shape, gradient_inputs.shape, "From OL")
+        # Uses Rule 1
+        gradient_inputs = gradient_output @ self.matrix.T  # Rule 1.a
+        gradient_matrix = self.inputs.T @ gradient_output  # Rule 1.b
+
+        self.matrix -= learning_rate * gradient_matrix
+
         return gradient_inputs

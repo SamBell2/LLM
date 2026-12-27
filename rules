@@ -1,3 +1,4 @@
+Rule 1:
 x = a @ b
-Ga = Gx @ b.T
-Gb = a.T @ Gx
+a. Ga = Gx @ b.T
+b. Gb = a.T @ Gx
