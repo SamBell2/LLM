@@ -53,3 +53,11 @@ Rule 11: Broadcasting
     x = a + b where a is scalar and b isn't
     a. Ga = sum(Gx)
     b. Gb = Gx (from Rule 3)
+
+Rule 12: exp
+    x = e^a
+    Ga = Gx * e^a
+
+Rule 13: max
+    x = max of a
+    Ga = zero array of same shape as a but with a 1 at maximum index

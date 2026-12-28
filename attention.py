@@ -23,58 +23,61 @@ class Attention:
         self.D_MODEL = D_MODEL
 
     def __call__(self, embeddings: np.ndarray) -> np.ndarray:
-        print(embeddings.shape)
-        key_embeddings = np.matmul(embeddings, self._wk)
-        query_embeddings = np.matmul(embeddings, self._wq)
-        value_embeddings = np.matmul(embeddings, self._wv)
-        # grid = []
-        # for b in range(embeddings.shape[0]):
-        #     grid.append([])
-        #     for i in range(len(key_embeddings[0])):
-        #         grid[-1].append([])
-        #         for j in range(len(key_embeddings[0])):
-        #             # i and j swapped in indices to make array look more
-        #             # like greencode's anumation
-        #             grid[-1][-1].append(np.dot(
-        #                 key_embeddings[b][j],
-        #                 query_embeddings[b][i]) / np.sqrt(self._wk.shape[-1]))
-        # # Example
-        # #    Key 0   Key 1   Key 2
-        # # Q0  0.5    0.6     0.15
-        # # Q1  num    num     num
-        # # Q2  num    num     num
-        # for b in range(embeddings.shape[0]):
-        #     for i in range(len(grid[b])):
-        #         for j in range(len(grid[b][i])):
-        #             if j > i:
-        #                 grid[b][i][j] = -np.inf
-        # for b in range(embeddings.shape[0]):
-        #     for row in range(len(grid[b])):
-        #         grid[b][row] = softmax.softmax(np.array(grid[b][row]))
-        # output = []
-        # for b in range(embeddings.shape[0]):
-        #     output.append([])  # New embeddings
-        #     for i in range(len(key_embeddings[0])):
-        #         output[-1].append(value_embeddings[b][0] * grid[b][i][0])
-        #         # Multiply v_0 (matrix) by value in grid (scalar)
-        #         for j in range(1, len(key_embeddings[0])):
-        #             output[-1][-1] += value_embeddings[b][j] * grid[b][i][j]
-        #             # Multiply next v_* by next value in grid
-        # return np.array(output)
-        scores = query_embeddings @ key_embeddings.T
+        self.inputs = embeddings
+        self.key_embeddings = embeddings @ self._wk
+        self.query_embeddings = embeddings @ self._wq
+        self.value_embeddings = embeddings @ self._wv
+
+        scores = self.query_embeddings @ self.key_embeddings.T
         scores /= np.sqrt(self.D_MODEL)
+        self.scores = scores
         mask = np.triu(
             np.ones(scores.shape[-2:], dtype=bool),
             k=1
         )
         scores = np.where(mask, -np.inf, scores)
+        self.masked_scores = scores
         weights = softmax.softmax(scores)
-        context = weights @ value_embeddings
-        self.value_embeddings = value_embeddings
+        context = weights @ self.value_embeddings
         self.weights = weights
         return context
 
     def backwards(self, gradient_output, learning_rate):
-        gradient_weights = gradient_output @ self.value_embeddings.T
-        gradient_value_embeddings = self.weights.T @ gradient_output
-        # TODO
+        gradient_weights = gradient_output @ self.value_embeddings.T  # Rule 1a
+        gradient_value_embeddings = self.weights.T @ gradient_output  # Rule 1b
+
+        gradient_masked_scores = softmax.backwards(
+            gradient_weights,
+            self.masked_scores
+        )
+
+        mask = np.triu(
+            np.ones(self.scores.shape[-2:], dtype=bool),
+            k=1
+        )
+        gradient_scores = np.where(mask, 0, gradient_masked_scores)  # Unmask
+        print(f"Gmasked = {gradient_masked_scores.shape} Gscores = {gradient_scores.shape}")
+
+        gradient_scores = gradient_scores / np.sqrt(self.D_MODEL)  # Rule 5.a
+        # Rule 5.b would apply but i can't train np.sqrt(D_MODEL)
+
+        # Rule 1.a
+        gradient_query_embeddings = gradient_scores @ self.key_embeddings
+        # Rule 1.b
+        gradient_key_embeddings_T = self.query_embeddings.T @ gradient_scores
+        gradient_key_embeddings = gradient_key_embeddings_T.T  # Rule 8
+
+        gradient_wv = self.inputs.T @ gradient_value_embeddings
+        gradient_wq = self.inputs.T @ gradient_query_embeddings
+        gradient_wk = self.inputs.T @ gradient_key_embeddings
+
+        gradient_inputs = (
+            gradient_value_embeddings @ gradient_wv.T
+            + gradient_query_embeddings @ gradient_wq.T
+            + gradient_key_embeddings @ gradient_wk.T
+        )
+        print("Shape of grad inputs is ", gradient_inputs.shape)
+        print("Shape of grad wv... is", gradient_wv.shape)
+        print("Shape of grad value... is", gradient_value_embeddings.shape)
+
+        return gradient_inputs

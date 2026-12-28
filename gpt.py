@@ -107,6 +107,7 @@ class GPT:
         gradient = self.ol.backwards(gradient_output, learning_rate)
         for block in reversed(self.blocks):
             gradient = block.backwards(gradient, learning_rate)
+            print("Finished a block")
 
     def save(self, filename: str) -> None:
         np.savez(filename, D_MODEL=self.D_MODEL,
