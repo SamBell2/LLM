@@ -107,9 +107,31 @@ class GPT:
         gradient = self.ol.backwards(gradient_output, learning_rate)
         for block in reversed(self.blocks):
             gradient = block.backwards(gradient, learning_rate)
-            print("Finished a block")
+        self.embedder.backwards(gradient, learning_rate)
 
     def save(self, filename: str) -> None:
+        self.vocab_embeddings = self.embedder.embeddings
+        self.position_embeddings = self.embedder.position_embeddings
+        self.wqs = np.array([block.attention._wq for block in self.blocks])
+        self.wks = np.array([block.attention._wk for block in self.blocks])
+        self.wvs = np.array([block.attention._wv for block in self.blocks])
+        self.w1s = np.array([block.ffn.w1 for block in self.blocks])
+        self.w2s = np.array([block.ffn.w2 for block in self.blocks])
+        self.b1s = np.array([block.ffn.b1 for block in self.blocks])
+        self.b2s = np.array([block.ffn.b2 for block in self.blocks])
+        self.beta1s = np.array([
+            block.layernorm1.beta for block in self.blocks
+        ])
+        self.gamma1s = np.array([
+            block.layernorm1.gamma for block in self.blocks
+        ])
+        self.beta2s = np.array([
+            block.layernorm2.beta for block in self.blocks
+        ])
+        self.gamma2s = np.array([
+            block.layernorm2.gamma for block in self.blocks
+        ])
+        self.output_matrix = self.ol.matrix
         np.savez(filename, D_MODEL=self.D_MODEL,
                  CONTEXT_LENGTH=self.CONTEXT_LENGTH,
                  NUM_HEADS=self.NUM_HEADS,

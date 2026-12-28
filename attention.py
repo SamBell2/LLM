@@ -56,7 +56,6 @@ class Attention:
             k=1
         )
         gradient_scores = np.where(mask, 0, gradient_masked_scores)  # Unmask
-        print(f"Gmasked = {gradient_masked_scores.shape} Gscores = {gradient_scores.shape}")
 
         gradient_scores = gradient_scores / np.sqrt(self.D_MODEL)  # Rule 5.a
         # Rule 5.b would apply but i can't train np.sqrt(D_MODEL)
@@ -67,17 +66,18 @@ class Attention:
         gradient_key_embeddings_T = self.query_embeddings.T @ gradient_scores
         gradient_key_embeddings = gradient_key_embeddings_T.T  # Rule 8
 
-        gradient_wv = self.inputs.T @ gradient_value_embeddings
-        gradient_wq = self.inputs.T @ gradient_query_embeddings
-        gradient_wk = self.inputs.T @ gradient_key_embeddings
+        gradient_wv = self.inputs.T @ gradient_value_embeddings  # Rule 1.b
+        gradient_wq = self.inputs.T @ gradient_query_embeddings  # Rule 1.b
+        gradient_wk = self.inputs.T @ gradient_key_embeddings  # Rule 1.b
 
         gradient_inputs = (
             gradient_value_embeddings @ gradient_wv.T
             + gradient_query_embeddings @ gradient_wq.T
             + gradient_key_embeddings @ gradient_wk.T
-        )
-        print("Shape of grad inputs is ", gradient_inputs.shape)
-        print("Shape of grad wv... is", gradient_wv.shape)
-        print("Shape of grad value... is", gradient_value_embeddings.shape)
+        )  # Rule 3
+
+        self._wk -= learning_rate * gradient_wk
+        self._wv -= learning_rate * gradient_wv
+        self._wq -= learning_rate * gradient_wq
 
         return gradient_inputs

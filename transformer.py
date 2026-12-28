@@ -28,7 +28,6 @@ class Transformer:
 
     def __call__(self, x):
         y = np.array(self.layernorm1(x))
-        print(y.shape, "From transformer")
         x += self.attention(y)
         # print(x.shape)
         y = np.array(self.layernorm2(x))
@@ -41,6 +40,5 @@ class Transformer:
         gradient = self.ffn.backwards(gradient, learning_rate)
         gradient = self.layernorm2.backwards(gradient, learning_rate)
         gradient = self.attention.backwards(gradient, learning_rate)
-        print(gradient.shape, "From transformer")
         gradient = self.layernorm1.backwards(gradient, learning_rate)
         return gradient

@@ -25,13 +25,15 @@ NUM_TRANSFORMERS: int = 4
 BETA: float = 0
 GAMMA: float = 1
 
+EPOCHS: int = 2000
+
 
 def sample(tokens, num_samples):
     length = len(tokens)
     samples = []
     for _ in range(num_samples):
         start = np.random.randint(0, length-CONTEXT_LENGTH)
-        start = 5
+        # start = 501
         end = start + CONTEXT_LENGTH
         section = tokens[start:end+1]
         samples.append(section)
@@ -57,34 +59,37 @@ def train(learning_rate):
     with open("tokenised.json") as f:
         tokens = json.load(f)
 
-    samples = sample(tokens, 1)
+    samples = sample(tokens, 20)
+    # samples = np.array([[37, 45, 48, 3, 56, 51, 74, 41, 41]])
     print("Tokenised")
+    print(list(tokenizer.tokenToString(token) for token in samples[0]))
 
     GPT = gpt.GPT(D_MODEL, CONTEXT_LENGTH, NUM_HEADS,
                   D_HEAD, NUM_TRANSFORMERS, tokenizer.num_tokens,
-                  savefile="savefile.npz")
+    )#savefile="savefile.npz")
 
-    print(samples.shape)
-    for example in samples:
-        x = GPT(example[:-1])
-        # for i in range(CONTEXT_LENGTH):
-        #     correct_token = example[i+1]
-        #     ce_loss = cross_entropy(x[0][i], correct_token)
-        #     # ce_loss = -np.log(probabilities[batch][i][correct_token])
-        #     print(ce_loss)
-        for i in range(CONTEXT_LENGTH):
-            ce_loss = cross_entropy(x[i], example[i+1])
-            print(ce_loss)
+    # print(samples.shape)
+    print(tokenizer("Hail to the"))
+    for epoch in range(EPOCHS):
+        error = 0
+        for example in samples:
+            x = GPT(example[:-1])
+            for i in range(CONTEXT_LENGTH):
+                error += cross_entropy(x[i], example[i+1])
             # Calculate gradient of output (p - y)
-        probabilities = softmax.softmax(x)
-        print(probabilities.shape)
-        Y = np.zeros_like(probabilities)
-        for i, row in enumerate(Y):
-            Y[i][example[i+1]] = 1
-        gradient = probabilities - Y
+            probabilities = softmax.softmax(x)
+            # print(probabilities.shape)
+            Y = np.zeros_like(probabilities)
+            for i, row in enumerate(Y):
+                Y[i][example[i+1]] = 1
+            gradient = probabilities - Y
 
-        # Backprop entire GPT
-        GPT.backwards(gradient, learning_rate)
+            # Backprop entire GPT
+            GPT.backwards(gradient, learning_rate)
+        print(error / 20 / 8)
+
+    GPT.save("savefile.npz")
+    print('.'.join(list(tokenizer.tokenToString(token) for token in samples[0][:-1])))
 
 
 def main() -> None:

@@ -33,13 +33,13 @@ def main() -> None:
                   D_HEAD, NUM_TRANSFORMERS, tokenizer.num_tokens,
                   savefile="savefile.npz")
     GPT.save("savefile.npz")
-    print(text[0], end=' ')
+    print(text, end='')
     while "[EOS]" not in next_token:
         tokens = tokenizer(text)
         x = GPT(tokens)
         probabilities = softmax.softmax(x)[-1, :]
         next_token = tokenizer.tokenToString(np.argmax(probabilities))
-        text += ' ' + next_token
+        text += next_token
         print(next_token, end='', flush=True)
 
 
