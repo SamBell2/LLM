@@ -37,7 +37,7 @@ class Embeddings:
 
         gradient_embeddings = np.zeros_like(self.embeddings)
         for gradient, token in zip(gradient_token_embeddings, self.inputs):
-            gradient_embeddings[token] = gradient
+            gradient_embeddings[token] += gradient
 
         gradient_positions = np.zeros_like(self.position_embeddings)
         gradient_positions[:self.inputs.shape[-1]] = gradient_positioned_embeddings

@@ -39,9 +39,11 @@ class LayerNorm:
             -self.diff / self.std**2
         )  # Rule 5.b
 
-        gradient_variance_epsilon = gradient_std * (
-            0.5 / self.std
-        )  # Rule 10
+        gradient_variance_epsilon = np.sum(
+            gradient_std * (0.5 / self.std),
+            axis=-1,
+            keepdims=True
+          )  # Rule 10
         gradient_variance = gradient_variance_epsilon  # Rule 3
         # (EPSILON also gets the gradient but can't be changed)
 
@@ -51,12 +53,16 @@ class LayerNorm:
         gradient_diff_squared = gradient_sum_diff  # Rule 3 or 6
         gradient_diff += 2 * gradient_diff_squared * self.diff  # Rule 9
 
-        gradient_neg_mean = np.sum(gradient_diff)  # Rule 3 and 11
+        gradient_neg_mean = np.sum(
+            gradient_diff,
+            axis=-1,
+            keepdims=True
+        )  # Rule 3 and 11
         gradient_inputs = gradient_diff  # Rule 3
 
         gradient_mean = gradient_neg_mean * -1  # Rule 4.a
 
-        gradient_inputs += gradient_mean / self.inputs.size
+        gradient_inputs += gradient_mean / self.inputs.shape[-1]
 
         self.gamma -= learning_rate * gradient_gamma
         self.beta -= learning_rate * gradient_beta

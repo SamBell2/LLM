@@ -21,6 +21,7 @@ class Attention:
         else:
             self._wv = np.random.randn(D_MODEL, D_HEAD) * 0.02
         self.D_MODEL = D_MODEL
+        self.D_HEAD = D_HEAD
 
     def __call__(self, embeddings: np.ndarray) -> np.ndarray:
         self.inputs = embeddings
@@ -29,7 +30,7 @@ class Attention:
         self.value_embeddings = embeddings @ self._wv
 
         scores = self.query_embeddings @ self.key_embeddings.T
-        scores /= np.sqrt(self.D_MODEL)
+        scores /= np.sqrt(self.D_HEAD)
         self.scores = scores
         mask = np.triu(
             np.ones(scores.shape[-2:], dtype=bool),
@@ -57,7 +58,7 @@ class Attention:
         )
         gradient_scores = np.where(mask, 0, gradient_masked_scores)  # Unmask
 
-        gradient_scores = gradient_scores / np.sqrt(self.D_MODEL)  # Rule 5.a
+        gradient_scores = gradient_scores / np.sqrt(self.D_HEAD)  # Rule 5.a
         # Rule 5.b would apply but i can't train np.sqrt(D_MODEL)
 
         # Rule 1.a
@@ -71,9 +72,9 @@ class Attention:
         gradient_wk = self.inputs.T @ gradient_key_embeddings  # Rule 1.b
 
         gradient_inputs = (
-            gradient_value_embeddings @ gradient_wv.T
-            + gradient_query_embeddings @ gradient_wq.T
-            + gradient_key_embeddings @ gradient_wk.T
+            gradient_value_embeddings @ self._wv.T
+            + gradient_query_embeddings @ self._wq.T
+            + gradient_key_embeddings @ self._wk.T
         )  # Rule 3
 
         self._wk -= learning_rate * gradient_wk

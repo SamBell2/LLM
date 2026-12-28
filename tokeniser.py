@@ -6,7 +6,7 @@ class Tokeniser:
                  CONTEXT_LENGTH: int,
                  text: str | None = None,
                  tokens: list[str] | None = None):
-        self.VOCAB_SIZE = 100
+        self.VOCAB_SIZE = 1000
         if text:
             # self._buildVocabWords(text)
             self._buildVocabBPE(text)
@@ -114,7 +114,7 @@ class Tokeniser:
         tokens.append(1)
         print("[BOS] and [EOS] processed")
         while len(char_to_int) < self.VOCAB_SIZE:
-            print(len(char_to_int), end=' ')
+            print(len(char_to_int), end=' ', flush=True)
             frequencies = {}
             for i in range(len(tokens)-1):
                 if (tokens[i], tokens[i+1]) in frequencies.keys():

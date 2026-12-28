@@ -12,7 +12,7 @@ with open(TRAINING_TEXT_PATH) as f:
     TRAINING_TEXT: str = f.read()
 
 # Model dimension
-D_MODEL: int = 4
+D_MODEL: int = 16
 # Number of tokens model looks at to predict next one
 CONTEXT_LENGTH: int = 8
 # Number of attention heads to use
@@ -25,7 +25,7 @@ NUM_TRANSFORMERS: int = 4
 BETA: float = 0
 GAMMA: float = 1
 
-EPOCHS: int = 2000
+EPOCHS: int = 500
 
 
 def sample(tokens, num_samples):
@@ -59,7 +59,7 @@ def train(learning_rate):
     with open("tokenised.json") as f:
         tokens = json.load(f)
 
-    samples = sample(tokens, 20)
+    samples = sample(tokens, 100)
     # samples = np.array([[37, 45, 48, 3, 56, 51, 74, 41, 41]])
     print("Tokenised")
     print(list(tokenizer.tokenToString(token) for token in samples[0]))
@@ -70,30 +70,42 @@ def train(learning_rate):
 
     # print(samples.shape)
     print(tokenizer("Hail to the"))
-    for epoch in range(EPOCHS):
+    k = 0
+    while input("Continue? Y/n\n > ").lower() == 'y':
         error = 0
-        for example in samples:
-            x = GPT(example[:-1])
-            for i in range(CONTEXT_LENGTH):
-                error += cross_entropy(x[i], example[i+1])
-            # Calculate gradient of output (p - y)
-            probabilities = softmax.softmax(x)
-            # print(probabilities.shape)
-            Y = np.zeros_like(probabilities)
-            for i, row in enumerate(Y):
-                Y[i][example[i+1]] = 1
-            gradient = probabilities - Y
+        lasterror = 100
+        for epoch in range(EPOCHS):
+            nowerror = 0
+            for example in samples:
+                x = GPT(example[:-1])
+                for i in range(CONTEXT_LENGTH):
+                    nowerror += cross_entropy(x[i], example[i+1])
+                # Calculate gradient of output (p - y)
+                probabilities = softmax.softmax(x)
+                # print(probabilities.shape)
+                Y = np.zeros_like(probabilities)
+                for i, row in enumerate(Y):
+                    Y[i][example[i+1]] = 1
+                gradient = probabilities - Y
 
-            # Backprop entire GPT
-            GPT.backwards(gradient, learning_rate)
-        print(error / 20 / 8)
+                # Backprop entire GPT
+                GPT.backwards(gradient, learning_rate)
+            if nowerror > lasterror:
+                print("Error increased to", nowerror)
+            lasterror = nowerror
+            error += nowerror
+            print(epoch, nowerror / 100 / 8)
+        print(error / EPOCHS / 100 / 8)
+        GPT.save(f"savefile{k}.npz")
+        k += 1
 
     GPT.save("savefile.npz")
+
     print('.'.join(list(tokenizer.tokenToString(token) for token in samples[0][:-1])))
 
 
 def main() -> None:
-    train(0.001)
+    train(0.000002)
     # next_token = ''
     # tokenizer = tokeniser.Tokeniser(CONTEXT_LENGTH, TRAINING_TEXT)
     # text = np.array([input("Enter prompt:\n > ")], dtype=StringDType())

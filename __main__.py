@@ -10,7 +10,7 @@ with open(TRAINING_TEXT_PATH) as f:
     TRAINING_TEXT: str = f.read()
 
 # Model dimension
-D_MODEL: int = 4
+D_MODEL: int = 16
 # Number of tokens model looks at to predict next one
 CONTEXT_LENGTH: int = 8
 # Number of attention heads to use
@@ -31,7 +31,7 @@ def main() -> None:
     text = input("Enter prompt:\n > ")
     GPT = gpt.GPT(D_MODEL, CONTEXT_LENGTH, NUM_HEADS,
                   D_HEAD, NUM_TRANSFORMERS, tokenizer.num_tokens,
-                  savefile="savefile.npz")
+                  savefile="savefile26.npz")
     GPT.save("savefile.npz")
     print(text, end='')
     while "[EOS]" not in next_token:
@@ -40,7 +40,7 @@ def main() -> None:
         probabilities = softmax.softmax(x)[-1, :]
         next_token = tokenizer.tokenToString(np.argmax(probabilities))
         text += next_token
-        print(next_token, end='', flush=True)
+        print("Next token is", next_token, end='\n', flush=True)
 
 
 if __name__ == "__main__":
